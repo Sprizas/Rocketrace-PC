@@ -1,50 +1,31 @@
-# Rocket Race PC verification
+# V2.0 validation
 
-## Source material
+## What the evidence establishes
 
-The Android checkout was inspected at afc0303a75034042cd54b244e9a153e025a9aced. The desktop controller is independent. The [supplied PC recording](https://drive.google.com/file/d/12jCecGy8-CFdjgKnwrogWkNKGv83pIwb/view) was downloaded and checked against the Drive SHA-256 digest.
+The V1 diagnostic log contains 26 Start requests, four button timeouts and eight focus-or-size interruptions. Five flight segments were logged. One ran for about one second before Score, and the final segment stops before a score screen. The remaining three reach Score. No ×8 or ×12 appears. The 153-frame phone clip shows a cursor arriving over Start about 2.3 seconds into the clip. It shows no flight and cannot prove delivery of Windows mouse events. Raw user videos and logs are excluded from distribution.
 
-~~~text
-acf5820c420ca680ec567d7b35bf1fedd022d00ea2fe7ed276146f40adfb5cdc
-~~~
+In a V1 stress test on 46 rescaled PC reference frames, changing the cached scale from 0.91 to 0.86 reduced ×12 readings from 15 to 1. A bad fit could count three gold stars but report 23% connected fill. This failure is reproducible. It does not establish a single cause for the player's five sessions.
 
-The source is 1920 × 1072 H.264 with variable frame timing. The replay consumed all 3,855 frames in presentation order. The last timestamp is 134.234 s. The PC tutorial shows W up, S down, A left and D right. The player independently confirmed those inputs. The recording establishes the controls and the HUD, but it does not measure Windows input delay.
+The AHK checks cover the actual menu, button coordinates, active and inactive milestones, the cached-scale mismatch, damaged bars, the Android shaft crops, the rocket, ring geometry, clouds, synthetic night and space shapes, timers, click retries, controller signs, response estimation, hazards, statistics, focus recovery, emergency releases, preview rendering, diagnostic records and Win32 delivery to a local test window. The release Tests.txt records the Windows run.
 
-## Observations and decisions
+## Original PC footage
 
-All values below are seconds on the original timeline. Proposals describe the commands the controller produced in detection-only replay. No input was sent.
+The reference SHA-256 is acf5820c420ca680ec567d7b35bf1fedd022d00ea2fe7ed276146f40adfb5cdc. The V2 replay processed all 3,855 1920 × 1072 variable-rate frames, ending at presentation time 134.234 seconds. It used the real AHK decision logic with a simulated input recipient.
 
-| Event | First flight | Second flight |
+| Observation or proposal | Flight 1 | Flight 2 |
 |---|---:|---:|
-| Proposed Start Race | 1.250 | 68.529 |
-| Flying recognized | 13.172 | 79.480 |
-| First ×12 reading with active top star | 53.338 | 122.161 |
-| Proposed End Race | 53.397 | 122.225 |
-| Validation interval | 0.059 | 0.064 |
-| Proposed Yes | 55.568 | 123.972 |
-| Rewards recognized | 62.188 | 130.188 |
+| Start | 1.268 s | 68.574 s |
+| Flight recognized | 13.263 s | 79.582 s |
+| First ×12 evidence | 53.338 s | 122.161 s |
+| End | 53.397 s | 122.225 s |
+| Confirmation interval | 59 ms | 64 ms |
+| Yes | 55.568 s | 123.972 s |
+| Rewards | 62.188 s | 130.188 s |
 
-The confirmation buttons appear at the recorded player's timing. The gap between an End proposal and Yes is not an added delay in the controller. No click was proposed between End and Yes in either race.
+The replay found rocket candidates in 2,363 of 2,506 flight frames. This is coverage. Position accuracy and collections require independent labels. The near-full example with a dark top star held at ×8. The lobby flash before rewards did not authorize movement. Only one full return and restart is visible. The second reward sequence ends with the video. The recorded player achieved both ×12 results.
 
-The first race includes a near-full bar with a dark ×12 star at 53.0 s. The detector stayed at ×8. The player reached the lobby briefly before the reward reveal, then opened a menu behind it. The controller waited until the menu was unobscured. The next Start was proposed at 68.529 s. The recording ends during the second reward reveal, so only one complete return and restart is visible. Backward movement after a clear, menu-free return is covered by state tests. The recorded second menu was already open when it cleared.
+Local x64 AHK under Wine passed 258 assertions and the source dashboard smoke test. Full replay analysis and decisions averaged 41.8 FPS excluding FFmpeg decoding and CSV I/O. Seven flight observations took over 125 ms under load. Replay uses source timestamps. Live mode rejects stale frames. The fixture benchmark in Tests.txt loops through six flight scenes and excludes capture, GUI and input. Results vary with CPU and workload.
 
-## Checks performed
+## Remaining live checks
 
-- The Linux test run used CPython 3.12 with NumPy 2.2.6, OpenCV 4.12.0, PyAV 16.1.0 and PySide6 Essentials 6.8.3. Of 39 tests, 38 passed and the Win32 structure layout test was skipped. The Windows build workflow runs that test.
-- The Qt dashboard launched offscreen. Tests exercised settings, image rendering, statistics persistence, duplicate and low-confidence readings, dark top stars, missing meter segments, cropped Android bars, PC controls, covered menus, aborted races, re-entry and stale input.
-- The click targets were tested on resized PC frames at 640 × 360, 1280 × 720, 1920 × 1072 and 2560 × 1440. Separate tests simulated UI zoom and an ultrawide right anchor. Only the original recording represents real PC gameplay.
-- A simulated input device verified key release on F9's stop path, focus loss, an exception during key dispatch, stalled capture and a capture error. No game process was controlled.
-- The required direct Windows wheels were available for 64-bit Python 3.12. The build scripts and workflow are included. A Windows executable was not compiled or run on this Linux host.
-
-## Offline timing
-
-The final CPU replay took 204.3 s including video decoding, observation, controller decisions and CSV output. This is roughly 18.9 frames/s over the whole file. For the 2,506 frames classified as flight, median normalization, vision and decision time was 17.4 ms excluding decoding and CSV writing. A rocket location was returned on 2,355 flight frames. This is detection coverage, not measured position accuracy. The Windows capture and input loop has not been benchmarked. Sustained 30–60 processed FPS remains a hardware target.
-
-## Limits and next checks on a Windows machine
-
-The replay cannot change the path taken by the player. A tracked ring is a candidate, not proof it was collected. The two ×12 results belong to the recorded player. There is no measured live success rate or cycles-per-hour result for this controller yet. The daytime PC recording does not establish accuracy on nighttime or outer-space PC scenes. Night projectile and asteroid coverage includes synthetic images.
-
-1. Run the Windows build and its packaged smoke test. Verify F8/F9 registration, client selection and cursor alignment in detection-only mode.
-2. With the game unobstructed, verify S stops when the menu appears. Check F9 and focus loss during both walking and flight. Confirm the settings remain after restarting the program.
-3. Observe one full automated return. Check that the progress indicator is gold before End, only the matching Yes is pressed, and rewards finish before walking.
-4. Test at least ten consecutive cycles with the same window and camera. Compare completed ×12 cycles per active hour, failures, and time to ×12 before changing sensitivity. Repeat for other scales and environments. Store the settings used with each set of results.
+Check click reception, backwards release, interruption recovery and actual steering on Windows with Roblox. Validate real night and space scenes, cosmetics, different graphics levels and monitor scaling. Force F9 during a hold, verify Alt-Tab recovery, and watch through the first restart. Compare at least ten consecutive cycles with unchanged settings, including failures, before using ×12 cycles per active hour to tune the pilot. Offline tests cannot establish the live rate or prove improvement in automated flight.

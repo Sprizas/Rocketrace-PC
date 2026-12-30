@@ -7,3 +7,10 @@ build/
 *.mp4
 *.csv
 .ruff_cache/
+failure.log
+self-test.ok
+*.dll
+*.exe
+*.obj
+*.exp
+*.lib

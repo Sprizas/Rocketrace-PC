@@ -1,7 +1,10 @@
 @echo off
-setlocal
 cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" call install.bat
-if errorlevel 1 exit /b 1
-".venv\Scripts\python.exe" main.py
-if errorlevel 1 pause
+if exist "dist\RocketRacePC.exe" (
+  start "" "dist\RocketRacePC.exe"
+) else if exist "build\Pixels.dll" (
+  start "" "build\ahk\AutoHotkey64.exe" "RocketRacePC.ahk"
+) else (
+  echo Run build.bat first.
+  exit /b 1
+)

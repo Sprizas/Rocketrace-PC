@@ -1,36 +1,73 @@
-name: Build Rocket Race PC
+name: Rocket Race PC V2
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, v2.0]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: rocket-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  desktop:
+  windows:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          architecture: x64
-          cache: pip
-          cache-dependency-path: requirements*.txt
-      - name: Create isolated build environment
-        shell: cmd
-        run: python -m venv .venv
-      - name: Test, package and smoke-test the executable
-        shell: cmd
-        run: call build.bat
+      - name: Verify tools, test v2, compile and smoke test the standalone x64 executable
+        shell: pwsh
+        run: ./build.ps1
+      - name: Enforce exact size and publish measurements
+        shell: pwsh
+        run: |
+          $bytes = (Get-Item dist/RocketRacePC.exe).Length
+          if ($bytes -gt 5000000) { throw "Exceeded 5,000,000 bytes" }
+          Get-Content dist/Tests.txt | Out-File $env:GITHUB_STEP_SUMMARY -Append
       - uses: actions/upload-artifact@v4
         with:
-          name: RocketRacePC-Windows-x64
-          path: |
-            dist/RocketRacePC.exe
-            README.md
-            VALIDATION.md
+          name: RocketRacePC-V2.0-x64
+          path: dist/
           if-no-files-found: error
+
+  prerelease:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v2.0'
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: RocketRacePC-V2.0-x64
+          path: dist
+      - name: Publish the verified binary, editable source and documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          test "$(stat -c %s RocketRacePC.exe)" -le 5000000
+          tag=v2.0.0
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Preserving the existing release. This run's artifact is available under Actions."
+            exit 0
+          fi
+          {
+            echo 'Download **RocketRacePC.exe** and run it as a standard Windows x64 user. See INSTALL.md for the first run.'
+            echo
+            echo 'The controller uses foreground capture and standard input. F8 starts and F9 stops. Focus and resize interruptions recover automatically once the HUD is verified.'
+            echo
+            echo 'The tests cover recorded frames and local input delivery. Live Roblox success rate and cycles per hour remain unverified.'
+            echo
+            cat Tests.txt
+          } > ../notes.md
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Rocket Race PC V2.0" --notes-file ../notes.md RocketRacePC.exe *.zip *.md *.txt
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets,url \
+            --jq 'select(.isPrerelease and (.isDraft | not) and (.assets | length >= 8)) | .url' | grep -F 'https://github.com/'
